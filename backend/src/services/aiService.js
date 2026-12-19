@@ -5,7 +5,13 @@ import { cacheKey, getOrSet } from "../utils/cache.js";
 
 const AI_CACHE_TTL = 600;
 
-const client = axios.create({ baseURL: env.AI_SERVICE_URL, timeout: env.AI_TIMEOUT_MS });
+const REINDEX_TIMEOUT_MS = 3000;
+
+const client = axios.create({
+  baseURL: env.AI_SERVICE_URL,
+  timeout: env.AI_TIMEOUT_MS,
+  headers: { "X-Internal-Key": env.INTERNAL_API_KEY },
+});
 
 const toAppError = (error) => {
   const status = error.response?.status;
@@ -38,12 +44,12 @@ export const aiService = {
     );
   },
 
-  // Fire-and-forget: menu writes shouldn't fail because the AI service is down
-  requestReindex() {
-    client
-      .post("/index/rebuild", null, { headers: { "X-Internal-Key": env.INTERNAL_API_KEY } })
-      .catch((error) => {
-        if (env.NODE_ENV !== "test") console.warn("AI reindex request failed:", error.message);
-      });
+  // Never rejects: menu writes shouldn't fail because the AI service is down
+  async requestReindex() {
+    try {
+      await client.post("/index/rebuild", null, { timeout: REINDEX_TIMEOUT_MS });
+    } catch (error) {
+      if (env.NODE_ENV !== "test") console.warn("AI reindex request failed:", error.message);
+    }
   },
 };

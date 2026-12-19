@@ -54,7 +54,10 @@ def to_document(food: dict) -> Document:
     )
 
 
-def fingerprint(foods: list[dict]) -> str:
-    """Stable hash of the indexed menu; a mismatch means the saved index is stale."""
-    payload = json.dumps([describe(food) for food in sorted(foods, key=lambda f: f["id"])], sort_keys=True)
+def fingerprint(foods: list[dict], embedding_id: str = "") -> str:
+    """Stable hash of the indexed menu and embedding model; a mismatch means the saved index is stale."""
+    payload = json.dumps(
+        {"embedding": embedding_id, "menu": [describe(food) for food in sorted(foods, key=lambda f: f["id"])]},
+        sort_keys=True,
+    )
     return hashlib.sha256(payload.encode()).hexdigest()

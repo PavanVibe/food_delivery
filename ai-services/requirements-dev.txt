@@ -6,7 +6,7 @@ psycopg[binary,pool]==3.3.6
 numpy==2.5.4
 faiss-cpu==1.15.1
 langchain-core==1.7.4
-langchain-community==0.4.2
+rank_bm25==0.2.2
 httpx==0.28.1
 pytest==9.2.0
 ruff==0.17.3

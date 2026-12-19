@@ -30,6 +30,7 @@ class RecommendationResponse(BaseModel):
     recommendation: str
     matched_foods: list[MatchedFood]
     engine: Literal["rag-llm", "retrieval-only", "popular"]
+    retrieval: Literal["hybrid", "bm25-only", "dense-only", "none"] = "hybrid"
     retrieved: int
     personalised: bool
 
@@ -44,3 +45,4 @@ class Health(BaseModel):
     index_ready: bool
     documents: int
     engine: str
+    retrieval: str = "hybrid"

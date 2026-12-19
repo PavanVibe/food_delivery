@@ -4,6 +4,7 @@ import { z } from "zod";
 dotenv.config({ quiet: true });
 
 const DEV_JWT_SECRET = "dev-only-insecure-jwt-secret-change-me";
+const DEV_INTERNAL_KEY = "dev-internal-key";
 
 const schema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
@@ -26,7 +27,7 @@ const schema = z.object({
   CORS_ORIGIN: z.string().default("http://localhost:5173"),
   AI_SERVICE_URL: z.url().default("http://localhost:8000"),
   AI_TIMEOUT_MS: z.coerce.number().int().positive().default(45000),
-  INTERNAL_API_KEY: z.string().default("dev-internal-key"),
+  INTERNAL_API_KEY: z.string().default(DEV_INTERNAL_KEY),
 });
 
 const parsed = schema.safeParse(process.env);
@@ -38,6 +39,11 @@ if (!parsed.success) {
 
 if (parsed.data.NODE_ENV === "production" && parsed.data.JWT_SECRET === DEV_JWT_SECRET) {
   console.error("JWT_SECRET must be set in production");
+  process.exit(1);
+}
+
+if (parsed.data.NODE_ENV === "production" && parsed.data.INTERNAL_API_KEY === DEV_INTERNAL_KEY) {
+  console.error("INTERNAL_API_KEY must be set in production");
   process.exit(1);
 }
 

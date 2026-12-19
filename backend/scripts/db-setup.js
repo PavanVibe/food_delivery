@@ -20,11 +20,17 @@ const admin = new pg.Client(
     ? { connectionString: Object.assign(new URL(env.DATABASE_URL), { pathname: "/postgres" }).toString() }
     : { ...connection, database: "postgres" }
 );
-await admin.connect();
-if (reset) await admin.query(`DROP DATABASE IF EXISTS "${dbName}" WITH (FORCE)`);
-const { rowCount } = await admin.query("SELECT 1 FROM pg_database WHERE datname = $1", [dbName]);
-if (!rowCount) await admin.query(`CREATE DATABASE "${dbName}"`);
-await admin.end();
+try {
+  await admin.connect();
+  if (reset) await admin.query(`DROP DATABASE IF EXISTS "${dbName}" WITH (FORCE)`);
+  const { rowCount } = await admin.query("SELECT 1 FROM pg_database WHERE datname = $1", [dbName]);
+  if (!rowCount) await admin.query(`CREATE DATABASE "${dbName}"`);
+} catch (error) {
+  // Managed hosts (e.g. Neon) may not expose a "postgres" admin database: use the target as-is
+  console.warn(`Skipping database create step (${error.message}); using "${dbName}" directly`);
+} finally {
+  await admin.end().catch(() => {});
+}
 
 const client = new pg.Client(connection);
 await client.connect();
@@ -39,7 +45,13 @@ const files = (await readdir(initDir)).filter((file) => file.endsWith(".sql")).s
 for (const file of files) {
   if (skipOrders && file.includes("orders")) continue;
   const started = performance.now();
-  await client.query(await readFile(path.join(initDir, file), "utf8"));
+  try {
+    await client.query(await readFile(path.join(initDir, file), "utf8"));
+  } catch (error) {
+    if (!file.includes("vacuum")) throw error;
+    console.warn(`skipped ${file}: ${error.message}`);
+    continue;
+  }
   console.log(`applied ${file} (${Math.round(performance.now() - started)} ms)`);
 }
 await client.end();

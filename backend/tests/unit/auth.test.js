@@ -1,4 +1,5 @@
 import bcrypt from "bcrypt";
+import jwt from "jsonwebtoken";
 import request from "supertest";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -87,5 +88,15 @@ describe("GET /api/auth/me", () => {
     const res = await request(app).get("/api/auth/me").set("Authorization", bearer(customer));
     expect(res.status).toBe(200);
     expect(userRepository.findById).toHaveBeenCalledWith(customer.id);
+  });
+});
+
+describe("JWT algorithm pinning", () => {
+  it("rejects a token signed with a different HMAC algorithm", async () => {
+    const { env } = await import("../../src/config/env.js");
+    const token = jwt.sign({ sub: "1", role: "customer", name: "Asha" }, env.JWT_SECRET, { algorithm: "HS512" });
+    userRepository.findById.mockResolvedValue({ id: 1, name: "Asha", email: "a@x.dev", role: "customer" });
+    const res = await request(app).get("/api/auth/me").set("Authorization", `Bearer ${token}`);
+    expect(res.status).toBe(401);
   });
 });

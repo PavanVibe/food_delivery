@@ -15,8 +15,11 @@ class Settings(BaseSettings):
     db_user: str = "postgres"
     db_password: str = "postgres"
 
-    embedding_provider: Literal["huggingface", "fake"] = "huggingface"
+    app_env: Literal["development", "test", "production"] = "development"
+
+    embedding_provider: Literal["huggingface", "gemini", "fake"] = "huggingface"
     embedding_model: str = "sentence-transformers/all-MiniLM-L6-v2"
+    embedding_dimensions: int = 768
 
     llm_provider: Literal["gemini", "none"] = "gemini"
     llm_model: str = "gemini-3.5-flash-lite"
@@ -26,7 +29,15 @@ class Settings(BaseSettings):
 
     index_dir: str = "indexes/menu"
     retrieval_k: int = 8
+    index_check_seconds: float = 60
+    rrf_k: int = 60
+    bm25_weight: float = 1.0
+    dense_weight: float = 1.0
     internal_api_key: str = "dev-internal-key"
+
+    @property
+    def embedding_id(self) -> str:
+        return f"{self.embedding_provider}:{self.embedding_model}"
 
     @property
     def conninfo(self) -> str:

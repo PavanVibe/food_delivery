@@ -15,7 +15,8 @@
     "test:watch": "vitest",
     "test:integration": "vitest run --config vitest.integration.config.js",
     "db:setup": "node scripts/db-setup.js",
-    "benchmark": "node scripts/benchmark.js"
+    "benchmark": "node scripts/benchmark.js",
+    "latency": "node scripts/api-latency.js"
   },
   "license": "MIT",
   "dependencies": {

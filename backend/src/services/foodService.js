@@ -9,7 +9,7 @@ const stripOwner = ({ owner_id: _owner, ...food }) => food;
 
 async function afterMenuChange() {
   await invalidate("menu:", "restaurants:", "ai:");
-  aiService.requestReindex();
+  await aiService.requestReindex();
 }
 
 export const foodService = {

@@ -1,8 +1,15 @@
 import request from "supertest";
 import { describe, expect, it, vi } from "vitest";
 
-const http = vi.hoisted(() => ({ post: vi.fn(), get: vi.fn() }));
-vi.mock("axios", () => ({ default: { create: () => http } }));
+const http = vi.hoisted(() => ({ post: vi.fn(), get: vi.fn(), config: null }));
+vi.mock("axios", () => ({
+  default: {
+    create: (config) => {
+      http.config = config;
+      return http;
+    },
+  },
+}));
 
 const { default: app } = await import("../../src/app.js");
 const { bearer, customer } = await import("../helpers.js");
@@ -40,5 +47,18 @@ describe("POST /api/ai/recommend", () => {
     const res = await request(app).post("/api/ai/recommend").send({ query: "" });
     expect(res.status).toBe(400);
     expect(http.post).not.toHaveBeenCalled();
+  });
+});
+
+describe("AI service client", () => {
+  it("authenticates every call with the internal key", () => {
+    expect(http.config.headers["X-Internal-Key"]).toBe("dev-internal-key");
+  });
+
+  it("reindex never rejects and gives up after 3 seconds", async () => {
+    const { aiService } = await import("../../src/services/aiService.js");
+    http.post.mockRejectedValue(new Error("timeout"));
+    await expect(aiService.requestReindex()).resolves.toBeUndefined();
+    expect(http.post).toHaveBeenCalledWith("/index/rebuild", null, expect.objectContaining({ timeout: 3000 }));
   });
 });
